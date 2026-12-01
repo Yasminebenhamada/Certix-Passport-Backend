@@ -2,7 +2,7 @@
 import logging
 
 from app.handlers.error_handlers import register_error_handlers
-from app.middlewares.jwt_middleware import register_jwt_middleware
+from app.middlewares.gateway_auth import register_gateway_auth_middleware
 from flask import Flask
 from werkzeug.exceptions import RequestEntityTooLarge
 
@@ -17,7 +17,7 @@ def create_app() -> Flask:
     app.config.from_object(Config)
 
     init_extensions(app)
-    register_jwt_middleware(app)
+    register_gateway_auth_middleware(app)
     register_routes(app)
     register_error_handlers(app)
 

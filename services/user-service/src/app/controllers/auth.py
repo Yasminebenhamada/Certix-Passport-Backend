@@ -1,6 +1,12 @@
-from flask import request
-from flask_jwt_extended import jwt_required, get_jwt, get_jwt_identity
+from flask import g, make_response, request
+from flask_jwt_extended import (
+    get_jwt,
+    get_jwt_identity,
+    verify_jwt_in_request,
+)
+from flask_jwt_extended.exceptions import JWTExtendedException
 
+from app.repositories.user_repository import UserRepository
 from app.utils.api_response import success_response, error_response
 from app.validators.auth import validate_login, validate_registration
 from app.services.auth import AuthService, AuthError
@@ -57,12 +63,11 @@ def login():
         )
 
 
-@jwt_required(refresh=True)
 def refresh():
     try:
         result = AuthService.refresh(
-            user_id=get_jwt_identity(),
-            old_jti=get_jwt()["jti"],
+            user_id=g.current_user_id,
+            old_jti=g.current_token_jti,
         )
 
         return success_response(
@@ -78,14 +83,11 @@ def refresh():
         )
 
 
-@jwt_required(refresh=True)
 def logout():
     try:
-        claims = get_jwt()
-
         AuthService.logout(
-            jti=claims["jti"],
-            user_id=get_jwt_identity(),
+            jti=g.current_token_jti,
+            user_id=g.current_user_id,
         )
 
         return success_response(
@@ -99,3 +101,48 @@ def logout():
             code="AUTH_ERROR",
             status_code=exc.status_code,
         )
+
+
+def _verify_gateway_token(*, refresh: bool):
+    try:
+        verify_jwt_in_request(refresh=refresh)
+    except JWTExtendedException:
+        return error_response(
+            message="Missing or invalid token.",
+            code="UNAUTHORIZED",
+            status_code=401,
+        )
+
+    try:
+        user = UserRepository.get_by_id(int(get_jwt_identity()))
+    except (TypeError, ValueError):
+        user = None
+
+    if user is None:
+        return error_response(
+            message="Missing or invalid token.",
+            code="UNAUTHORIZED",
+            status_code=401,
+        )
+
+    if not user.is_active:
+        return error_response(
+            message="This account has been deactivated.",
+            code="ACCOUNT_DISABLED",
+            status_code=403,
+        )
+
+    response = make_response("", 204)
+    response.headers["X-Auth-User-Id"] = str(user.id)
+    response.headers["X-Auth-User-Role"] = user.role.value
+    if refresh:
+        response.headers["X-Auth-Token-Jti"] = get_jwt()["jti"]
+    return response
+
+
+def verify_access():
+    return _verify_gateway_token(refresh=False)
+
+
+def verify_refresh():
+    return _verify_gateway_token(refresh=True)

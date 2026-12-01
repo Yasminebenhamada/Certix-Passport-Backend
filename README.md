@@ -26,9 +26,12 @@ Create a `.env` file in the project root, next to `docker-compose.yml`:
 POSTGRES_DB=certix_dev
 POSTGRES_USER=certix
 POSTGRES_PASSWORD=your_local_password
+GATEWAY_SHARED_SECRET=generate_a_long_random_hex_secret
 ```
 
-Use the same PostgreSQL password in the User Service `.env`.
+Use the same PostgreSQL password in the User Service `.env`. Generate a
+gateway secret with `openssl rand -hex 32` and set the same value in the root
+`.env` and `services/user-service/.env`.
 
 ## 3. Start Docker services
 
@@ -77,6 +80,7 @@ SECRET_KEY=replace_with_a_secure_random_secret
 JWT_SECRET_KEY=replace_with_a_secure_random_secret
 JWT_ACCESS_TOKEN_EXPIRES_MINUTES=15
 JWT_REFRESH_TOKEN_EXPIRES_DAYS=30
+GATEWAY_SHARED_SECRET=the_same_value_as_in_the_root_env
 PROFILE_PHOTO_STORAGE_DIR=./storage/profile-photos
 PROFILE_PHOTO_MAX_BYTES=5242880
 PROFILE_PHOTO_MAX_WIDTH=2048
@@ -150,18 +154,23 @@ http://127.0.0.1:8001
 ```
 
 Use the actual routes defined in the application to test the API.
+Protected requests should go through `http://localhost:8080`; the gateway
+validates access and refresh tokens and forwards trusted identity headers to
+the User Service. The User Service port must remain reachable only by the
+gateway, and the shared gateway secret must match in both environment files.
 
 ### Profile photo upload
 
 Authenticated clients can upload a profile photo as multipart form data:
 
 ```text
-POST /users/me/profile-photo
+POST http://localhost:8080/api/users/users/me/profile-photo
 Authorization: Bearer <access_token>
 Content-Type: multipart/form-data
 photo=<image>
 ```
 
+Send authenticated API requests through the gateway at `http://localhost:8080`.
 The service validates the image bytes, format, file size, and dimensions before
 storing it in the configured file store. The response contains an opaque
 `asset_ref`; the internal storage path is never exposed.

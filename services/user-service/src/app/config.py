@@ -31,6 +31,7 @@ class Config:
     )
 
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+    GATEWAY_SHARED_SECRET = os.getenv("GATEWAY_SHARED_SECRET")
 
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(
         minutes=int(os.getenv("JWT_ACCESS_TOKEN_EXPIRES_MINUTES", "15"))

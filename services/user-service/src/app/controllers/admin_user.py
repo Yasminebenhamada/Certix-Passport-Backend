@@ -1,5 +1,4 @@
-from flask import request
-from flask_jwt_extended import get_jwt_identity
+from flask import g, request
 
 from app.decorators.authorization import roles_required
 from app.models.user_role import UserRole
@@ -34,7 +33,7 @@ def list_members():
 @roles_required(UserRole.ADMIN)
 def update_member(user_id: int):
     try:
-        actor_id = validate_user_id(get_jwt_identity())
+        actor_id = validate_user_id(g.current_user_id)
         changes = validate_member_update(request.get_json(silent=True))
         data = AdminUserService.update_member(actor_id, user_id, changes)
 
