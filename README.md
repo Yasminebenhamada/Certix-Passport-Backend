@@ -86,11 +86,31 @@ PROFILE_PHOTO_MAX_BYTES=5242880
 PROFILE_PHOTO_MAX_WIDTH=2048
 PROFILE_PHOTO_MAX_HEIGHT=2048
 PROFILE_PHOTO_ALLOWED_FORMATS=JPEG,PNG,WEBP
+
+# Email action links
+APP_BASE_URL=http://localhost:8080/api/users
+FRONTEND_BASE_URL=http://localhost:3000
+EMAIL_CONFIRMATION_EXPIRES_MINUTES=1440
+PASSWORD_RESET_EXPIRES_MINUTES=60
+
+# SMTP (fill these in when SMTP access is available)
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USERNAME=
+SMTP_PASSWORD=
+SMTP_FROM_ADDRESS=
+SMTP_FROM_NAME=Certix Passport
+SMTP_USE_TLS=true
+SMTP_USE_SSL=false
+SMTP_TIMEOUT_SECONDS=10
 ```
 
 Replace `your_local_password` with the same password used in the root `.env`.
 
 Generate secure random secrets for `SECRET_KEY` and `JWT_SECRET_KEY`. Do not commit real secrets to Git.
+Configure SMTP with your mail server's host, credentials, and a verified sender
+address. Use STARTTLS on port 587 (`SMTP_USE_TLS=true`) or implicit TLS on port
+465 (`SMTP_USE_SSL=true` and `SMTP_USE_TLS=false`).
 
 ## 6. Install dependencies
 
@@ -174,6 +194,29 @@ Send authenticated API requests through the gateway at `http://localhost:8080`.
 The service validates the image bytes, format, file size, and dimensions before
 storing it in the configured file store. The response contains an opaque
 `asset_ref`; the internal storage path is never exposed.
+
+### Email confirmation and password reset
+
+These authentication endpoints are accessed through the gateway:
+
+- `POST /api/users/auth/register` creates an unconfirmed account and sends a
+  confirmation email. It does not issue JWTs.
+- `GET /api/users/auth/confirm-email?token=...` consumes the single-use
+  confirmation link.
+- `POST /api/users/auth/resend-confirmation` accepts `{"email":"..."}` and
+  returns a generic response.
+- Login, token refresh, and authenticated requests require a confirmed email.
+  Existing accounts are marked confirmed by the migration.
+- `POST /api/users/auth/forgot-password` accepts `{"email":"..."}` and returns
+  the same response whether or not the account exists.
+- The reset email links to `FRONTEND_BASE_URL/reset-password?token=...`. The
+  client submits `{"token":"...","new_password":"..."}` to
+  `POST /api/users/auth/reset-password`.
+
+Reset requests are allowed for unconfirmed accounts, but resetting a password
+does not confirm the email. Password-reset tokens expire after the configured
+interval and are single-use; completing a reset revokes the user's refresh
+tokens.
 
 ## Quick Start
 

@@ -19,6 +19,24 @@ class UserRepository:
         ).scalar_one_or_none()
 
     @staticmethod
+    def get_by_id_for_update(user_id: int) -> User | None:
+        return db.session.execute(
+            db.select(User)
+            .where(User.id == user_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        ).scalar_one_or_none()
+
+    @staticmethod
+    def get_by_email_for_update(email: str) -> User | None:
+        return db.session.execute(
+            db.select(User)
+            .where(User.email == email)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        ).scalar_one_or_none()
+
+    @staticmethod
     def public_slug_exists(slug: str) -> bool:
         return (
             db.session.execute(

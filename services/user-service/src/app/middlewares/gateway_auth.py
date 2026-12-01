@@ -8,6 +8,10 @@ from app.utils.api_response import error_response
 PUBLIC_ENDPOINTS = {
     "auth.register",
     "auth.login",
+    "auth.resend_confirmation",
+    "auth.forgot_password",
+    "auth.reset_password",
+    "email_confirmation.confirm_email",
     "health.home",
     "health.health",
 }

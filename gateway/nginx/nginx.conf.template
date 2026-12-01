@@ -31,6 +31,22 @@ http {
             proxy_pass http://host.docker.internal:8001/auth/login;
         }
 
+        location = /api/users/auth/resend-confirmation {
+            proxy_pass http://host.docker.internal:8001/auth/resend-confirmation;
+        }
+
+        location = /api/users/auth/forgot-password {
+            proxy_pass http://host.docker.internal:8001/auth/forgot-password;
+        }
+
+        location = /api/users/auth/reset-password {
+            proxy_pass http://host.docker.internal:8001/auth/reset-password;
+        }
+
+        location = /api/users/auth/confirm-email {
+            proxy_pass http://host.docker.internal:8001/auth/confirm-email;
+        }
+
         location = /api/users/auth/verify-access {
             return 404;
         }

@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Enum as SQLAlchemyEnum, String, true
+from sqlalchemy import Boolean, Enum as SQLAlchemyEnum, String, false, true
 from sqlalchemy.orm import Mapped, mapped_column
 from werkzeug.security import (
     check_password_hash,
@@ -12,6 +12,12 @@ from app.models.user_role import UserRole
 class User(BaseModel):
     __tablename__ = "users"
 
+    email_confirmed: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=false(),
+    )
     email: Mapped[str] = mapped_column(
         String(255),
         unique=True,
