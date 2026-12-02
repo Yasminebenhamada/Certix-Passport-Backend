@@ -47,7 +47,10 @@ services:
     ports:
       - "8080:80"
     volumes:
-      - ./gateway/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./gateway/nginx/nginx.conf.template:/etc/nginx/templates/nginx.conf.template:ro
+    environment:
+      GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
+      NGINX_ENVSUBST_OUTPUT_DIR: /etc/nginx
     restart: unless-stopped
 
 volumes:

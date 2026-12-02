@@ -31,6 +31,7 @@ class Config:
     )
 
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+    GATEWAY_SHARED_SECRET = os.getenv("GATEWAY_SHARED_SECRET")
 
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(
         minutes=int(os.getenv("JWT_ACCESS_TOKEN_EXPIRES_MINUTES", "15"))
@@ -39,3 +40,36 @@ class Config:
     JWT_REFRESH_TOKEN_EXPIRES = timedelta(
         days=int(os.getenv("JWT_REFRESH_TOKEN_EXPIRES_DAYS", "30"))
     )
+
+    APP_BASE_URL = os.getenv(
+        "APP_BASE_URL",
+        "http://localhost:8080/api/users",
+    ).rstrip("/")
+    FRONTEND_BASE_URL = os.getenv(
+        "FRONTEND_BASE_URL",
+        "http://localhost:3000",
+    ).rstrip("/")
+    EMAIL_CONFIRMATION_EXPIRES_MINUTES = int(
+        os.getenv("EMAIL_CONFIRMATION_EXPIRES_MINUTES", "1440")
+    )
+    PASSWORD_RESET_EXPIRES_MINUTES = int(
+        os.getenv("PASSWORD_RESET_EXPIRES_MINUTES", "60")
+    )
+
+    SMTP_HOST = os.getenv("SMTP_HOST")
+    SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+    SMTP_USERNAME = os.getenv("SMTP_USERNAME")
+    SMTP_PASSWORD = os.getenv("SMTP_PASSWORD")
+    SMTP_FROM_ADDRESS = os.getenv("SMTP_FROM_ADDRESS")
+    SMTP_FROM_NAME = os.getenv("SMTP_FROM_NAME", "Certix Passport")
+    SMTP_USE_TLS = os.getenv("SMTP_USE_TLS", "true").lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+    SMTP_USE_SSL = os.getenv("SMTP_USE_SSL", "false").lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+    SMTP_TIMEOUT_SECONDS = int(os.getenv("SMTP_TIMEOUT_SECONDS", "10"))

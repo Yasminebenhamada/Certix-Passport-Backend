@@ -1,5 +1,4 @@
-from flask import request
-from flask_jwt_extended import get_jwt_identity
+from flask import g, request
 
 from app.services.user import UserService
 from app.services.profile_photo import (
@@ -12,7 +11,7 @@ from app.validators.profile import validate_profile_update
 
 def upload_profile_photo():
     try:
-        user_id = int(get_jwt_identity())
+        user_id = int(g.current_user_id)
         file = request.files.get("photo")
 
         asset_ref = ProfilePhotoService.upload(

@@ -43,6 +43,7 @@ class AuthService:
                 first_name=data["first_name"],
                 last_name=data["last_name"],
                 role=UserRole.STUDENT,
+                email_confirmed=False,
                 public_slug=PublicSlugService.generate_unique(
                     data["first_name"], data["last_name"]
                 ),
@@ -71,14 +72,6 @@ class AuthService:
             # Save user first so user.id is available.
             user = AuthService._create_student(data)
 
-            # Generate tokens after successful registration.
-            access_token = create_access_token(identity=str(user.id))
-            refresh_token = create_refresh_token(identity=str(user.id))
-
-            # Store the refresh token for revocation and rotation.
-            AuthService._store_refresh_token(refresh_token, user.id)
-            db.session.commit()
-
         except IntegrityError as exc:
             db.session.rollback()
             raise AuthError("Email already registered.", 409) from exc
@@ -87,23 +80,21 @@ class AuthService:
             raise
 
         return {
-            "access_token": access_token,
-            "refresh_token": refresh_token,
-            "token_type": "Bearer",
-            "expires_in": 900,
+            "email_confirmation_required": True,
             "user": {
                 "id": user.id,
                 "email": user.email,
                 "first_name": user.first_name,
                 "last_name": user.last_name,
                 "is_active":user.is_active,
+                "email_confirmed": user.email_confirmed,
                 "slug":user.public_slug
             },
         }
 
     @staticmethod
     def login(data: dict) -> dict:
-        user = UserRepository.get_by_email(data["email"])
+        user = UserRepository.get_by_email_for_update(data["email"])
 
         if user is None or not user.check_password(data["password"]):
             raise AuthError("Invalid email or password.", 401)
@@ -112,6 +103,9 @@ class AuthService:
         # an account exists to someone who does not know its password.
         if not user.is_active:
             raise AuthError("This account has been deactivated.", 403)
+
+        if not user.email_confirmed:
+            raise AuthError("Email address is not confirmed.", 403)
 
         access_token = create_access_token(identity=str(user.id))
         refresh_token = create_refresh_token(identity=str(user.id))
@@ -140,26 +134,30 @@ class AuthService:
     @staticmethod
     def refresh(user_id: str, old_jti: str) -> dict:
         try:
+            # Password resets take this lock before revoking refresh tokens.
+            user_id_int = int(user_id)
+            user = UserRepository.get_by_id_for_update(user_id_int)
+            if user is None or not user.is_active:
+                raise AuthError("This account has been deactivated.", 403)
+            if not user.email_confirmed:
+                raise AuthError("Email address is not confirmed.", 403)
+
             old_token = db.session.execute(
                 db.select(RefreshToken).where(
                     RefreshToken.jti == old_jti,
-                    RefreshToken.user_id == int(user_id),
-                )
+                    RefreshToken.user_id == user_id_int,
+                ).with_for_update().execution_options(populate_existing=True)
             ).scalar_one_or_none()
 
             if old_token is None or old_token.revoked:
                 raise AuthError("Invalid or revoked refresh token.", 401)
-
-            user = UserRepository.get_by_id(int(user_id))
-            if user is None or not user.is_active:
-                raise AuthError("This account has been deactivated.", 403)
 
             old_token.revoked = True
 
             access_token = create_access_token(identity=str(user_id))
             refresh_token = create_refresh_token(identity=str(user_id))
 
-            AuthService._store_refresh_token(refresh_token, int(user_id))
+            AuthService._store_refresh_token(refresh_token, user_id_int)
             db.session.commit()
 
             return {

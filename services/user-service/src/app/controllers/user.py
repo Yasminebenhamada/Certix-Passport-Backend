@@ -1,6 +1,5 @@
 
-from flask import request
-from flask_jwt_extended import get_jwt_identity
+from flask import g, request
 
 from app.services.user import UserService
 from app.utils.api_response import success_response, error_response
@@ -9,8 +8,7 @@ from app.validators.profile import validate_profile_update
 
 def get_me():
     try:
-        user_id = get_jwt_identity()
-        user_data = UserService.get_me(user_id)
+        user_data = UserService.get_me(g.current_user_id)
 
         return success_response(
             message="User profile retrieved successfully.",
@@ -36,7 +34,7 @@ def update_me():
     try:
         profile_data = validate_profile_update(request.get_json(silent=True))
         user_data = UserService.update_profile(
-            get_jwt_identity(),
+            g.current_user_id,
             profile_data,
         )
         return success_response(
