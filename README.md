@@ -1,4 +1,4 @@
-# Certix Passport — Backend BEYREM
+# Certix Passport
 
 ## Prerequisites
 
@@ -12,11 +12,9 @@ Install the following tools:
 ## 1. Clone the project
 
 ```bash
-git clone https://github.com/beyremagrebi/certix_passport_server.git
-cd certix-passport
+git clone https://github.com/Yasminebenhamada/Certix-Passport-Backend.git
+cd Certix-Passport-Backend
 ```
-
-Replace `https://github.com/beyremagrebi/certix_passport_server.git` with the actual Git repository URL.
 
 ## 2. Configure the root `.env`
 
